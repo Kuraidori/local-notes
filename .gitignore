@@ -1,0 +1,13 @@
+# Local runtime configuration (contains local vault paths)
+.local-notes-config.json
+
+# Built macOS application artifacts (rebuild anytime via ./macos/build-macos-app.sh)
+Local Notes.app/
+Local Notes-macOS.zip
+Local Notes.dmg
+
+# macOS & Python caches
+.DS_Store
+__pycache__/
+*.pyc
+*.pyo

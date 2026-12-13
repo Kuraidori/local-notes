@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Local Notes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;600;700&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/styles/tokens.css" />
+  <link rel="stylesheet" href="/styles/layout.css" />
+  <link rel="stylesheet" href="/styles/editor.css" />
+  <link rel="stylesheet" href="/styles/overlays.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Left Sidebar -->
+    <aside id="sidebar" class="sidebar" aria-label="Vault navigation">
+      <div class="sidebar-header">
+        <button id="vault-switcher-btn" class="vault-switcher-btn" type="button" title="Switch or choose vault folder (⌘O)">
+          <span class="vault-avatar" id="vault-avatar" aria-hidden="true">L</span>
+          <span class="vault-meta">
+            <span class="vault-name" id="vault-name">Local Notes</span>
+            <span class="vault-badge" id="vault-subtitle">Sample Vault</span>
+          </span>
+          <span class="vault-chevron" id="vault-chevron-icon"></span>
+        </button>
+        <button id="sidebar-collapse-btn" class="icon-btn icon-btn--sm" type="button" title="Collapse sidebar (⌘\)">
+        </button>
+      </div>
+
+      <!-- Quick Utility Nav -->
+      <div class="sidebar-quick-actions">
+        <button id="btn-open-search" class="sidebar-action-item" type="button">
+          <span class="sidebar-action-icon" id="icon-search"></span>
+          <span class="sidebar-action-label">Search</span>
+          <kbd class="kbd-hint">⌘K</kbd>
+        </button>
+        <button id="btn-choose-vault" class="sidebar-action-item" type="button">
+          <span class="sidebar-action-icon" id="icon-folder-open"></span>
+          <span class="sidebar-action-label">Open Folder…</span>
+          <kbd class="kbd-hint">⌘O</kbd>
+        </button>
+        <button id="btn-new-note" class="sidebar-action-item" type="button">
+          <span class="sidebar-action-icon" id="icon-new-note"></span>
+          <span class="sidebar-action-label">New Page</span>
+          <kbd class="kbd-hint">⌘N</kbd>
+        </button>
+      </div>
+
+      <!-- Scrollable Navigation Area -->
+      <div class="sidebar-scroll" id="sidebar-scroll">
+        <!-- Favorites Section -->
+        <section id="favorites-section" class="sidebar-section hidden">
+          <div class="sidebar-section-header">
+            <span class="sidebar-section-title">Favorites</span>
+          </div>
+          <div id="favorites-list" class="tree-list"></div>
+        </section>
+
+        <!-- Vault Files Section -->
+        <section class="sidebar-section">
+          <div class="sidebar-section-header">
+            <span class="sidebar-section-title">Pages</span>
+            <div class="sidebar-section-actions">
+              <button id="btn-new-folder" class="icon-btn icon-btn--xs" type="button" title="New folder"></button>
+              <button id="btn-new-root-note" class="icon-btn icon-btn--xs" type="button" title="New page"></button>
+            </div>
+          </div>
+          <div id="file-tree" class="tree-list" role="tree"></div>
+        </section>
+      </div>
+
+      <!-- Sidebar Footer -->
+      <div class="sidebar-footer">
+        <div class="vault-status-pill" id="vault-stats">0 notes</div>
+        <div class="sidebar-footer-actions">
+          <button id="btn-refresh-vault" class="icon-btn icon-btn--xs" type="button" title="Refresh folder from disk"></button>
+          <button id="btn-reveal-vault" class="icon-btn icon-btn--xs" type="button" title="Reveal vault in Finder"></button>
+        </div>
+      </div>
+
+      <!-- Sidebar Resize Handle -->
+      <div id="sidebar-resizer" class="sidebar-resizer" aria-hidden="true"></div>
+    </aside>
+
+    <!-- Main Workspace Column -->
+    <main class="workspace">
+      <!-- Top Header Bar -->
+      <header id="topbar" class="topbar">
+        <div class="topbar-left">
+          <button id="sidebar-expand-btn" class="icon-btn icon-btn--sm hidden" type="button" title="Show sidebar (⌘\)"></button>
+          <nav id="breadcrumbs" class="breadcrumbs" aria-label="Breadcrumb"></nav>
+        </div>
+        <div class="topbar-right">
+          <span id="save-status" class="save-status" aria-live="polite">Saved</span>
+          <span id="word-count-pill" class="word-count-pill" title="Document word count">0 words</span>
+          <button id="btn-toggle-favorite" class="icon-btn icon-btn--sm" type="button" title="Add to favorites"></button>
+          <button id="btn-toggle-outline" class="icon-btn icon-btn--sm" type="button" title="Table of contents"></button>
+          <button id="btn-toggle-theme" class="icon-btn icon-btn--sm" type="button" title="Toggle dark mode"></button>
+          <button id="btn-page-options" class="icon-btn icon-btn--sm" type="button" title="Page style & actions"></button>
+        </div>
+      </header>
+
+      <!-- Editor + Optional Outline Split -->
+      <div class="workspace-body">
+        <div id="editor-scroll" class="editor-scroll">
+          <!-- Optional Sample Vault Gentle Banner -->
+          <div id="sample-vault-banner" class="sample-vault-banner hidden">
+            <div class="sample-banner-inner">
+              <span class="sample-banner-dot"></span>
+              <span class="sample-banner-text">
+                Exploring the <strong>Sample Vault</strong> — ready to use your own Markdown folder?
+              </span>
+              <button id="btn-banner-choose-vault" class="btn-pill-accent" type="button">Select Folder…</button>
+              <button id="btn-banner-dismiss" class="icon-btn icon-btn--xs" type="button" title="Dismiss"></button>
+            </div>
+          </div>
+
+          <!-- Empty Vault / Welcome State -->
+          <div id="empty-state" class="empty-state hidden">
+            <div class="empty-state-card">
+              <div class="empty-state-mark" id="empty-state-icon"></div>
+              <h1 class="empty-state-title" id="empty-state-title">No note selected</h1>
+              <p class="empty-state-desc" id="empty-state-desc">
+                Create a new page or select a local folder on your computer to start writing in clean, distraction-free Markdown.
+              </p>
+              <div class="empty-state-actions">
+                <button id="btn-empty-new-note" class="btn-primary" type="button">New Page</button>
+                <button id="btn-empty-open-vault" class="btn-secondary" type="button">Choose Vault Folder…</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Active Document Container -->
+          <article id="document-view" class="document-view hidden">
+            <!-- Cover Banner -->
+            <div id="page-cover" class="page-cover hidden">
+              <div class="page-cover-actions">
+                <button id="btn-change-cover" class="cover-action-btn" type="button">Change cover</button>
+                <button id="btn-remove-cover" class="cover-action-btn" type="button">Remove</button>
+              </div>
+            </div>
+
+            <!-- Centered Page Sheet -->
+            <div id="page-sheet" class="page-sheet">
+              <!-- Page Header (Hover Controls + Icon + Editable Title + Properties) -->
+              <div class="page-header">
+                <div class="page-hover-controls" id="page-hover-controls">
+                  <button id="btn-add-icon" class="subtle-inline-btn" type="button">Add icon</button>
+                  <button id="btn-add-cover" class="subtle-inline-btn" type="button">Add cover</button>
+                  <button id="btn-add-property" class="subtle-inline-btn" type="button">Add property</button>
+                </div>
+
+                <div class="page-title-row">
+                  <button id="page-icon-btn" class="page-icon-btn hidden" type="button" title="Change icon"></button>
+                  <h1
+                    id="page-title"
+                    class="page-title"
+                    contenteditable="true"
+                    spellcheck="true"
+                    data-placeholder="Untitled"
+                  ></h1>
+                </div>
+
+                <!-- Notion-style YAML Frontmatter Properties -->
+                <div id="page-properties" class="page-properties hidden"></div>
+              </div>
+
+              <!-- Block Editor Canvas -->
+              <div id="blocks-container" class="blocks-container" role="textbox" aria-multiline="true"></div>
+
+              <!-- Clickable Bottom Breathing Space to append a new block -->
+              <div id="canvas-bottom-spacer" class="canvas-bottom-spacer" aria-hidden="true"></div>
+
+              <!-- Linked References (Backlinks) -->
+              <section id="backlinks-section" class="backlinks-section hidden">
+                <button id="backlinks-toggle" class="backlinks-header" type="button">
+                  <span class="backlinks-chevron" id="backlinks-chevron"></span>
+                  <span class="backlinks-title">Linked references</span>
+                  <span class="backlinks-count" id="backlinks-count">0</span>
+                </button>
+                <div id="backlinks-list" class="backlinks-list"></div>
+              </section>
+            </div>
+          </article>
+        </div>
+
+        <!-- Optional Right Outline Drawer -->
+        <aside id="outline-drawer" class="outline-drawer hidden" aria-label="Table of contents">
+          <div class="outline-header">
+            <span class="outline-title">On this page</span>
+            <button id="btn-close-outline" class="icon-btn icon-btn--xs" type="button" title="Close outline"></button>
+          </div>
+          <nav id="outline-list" class="outline-list"></nav>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <!-- Floating Overlays & Portals -->
+  <!-- 1. Floating Selection Formatting Toolbar (Bubble Menu) -->
+  <div id="bubble-toolbar" class="bubble-toolbar hidden" role="toolbar" aria-label="Text formatting">
+    <button data-cmd="bold" class="bubble-btn" type="button" title="Bold (⌘B)"><strong>B</strong></button>
+    <button data-cmd="italic" class="bubble-btn" type="button" title="Italic (⌘I)"><em>I</em></button>
+    <button data-cmd="strike" class="bubble-btn" type="button" title="Strikethrough (⌘⇧S)"><s>S</s></button>
+    <button data-cmd="code" class="bubble-btn bubble-btn--mono" type="button" title="Inline code (⌘E)">&lt;/&gt;</button>
+    <button data-cmd="highlight" class="bubble-btn" type="button" title="Highlight"><span class="bubble-hl-swatch">A</span></button>
+    <span class="bubble-sep"></span>
+    <button data-cmd="link" class="bubble-btn bubble-btn--icon" type="button" title="Add link">Link</button>
+  </div>
+
+  <!-- 2. Slash Command Menu -->
+  <div id="slash-menu" class="floating-menu slash-menu hidden" role="listbox" aria-label="Insert block"></div>
+
+  <!-- 3. Wiki-link Autocomplete Menu -->
+  <div id="wikilink-menu" class="floating-menu wikilink-menu hidden" role="listbox" aria-label="Link to page"></div>
+
+  <!-- 4. Context Menu (Sidebar & Block Handle) -->
+  <div id="context-menu" class="floating-menu context-menu hidden" role="menu"></div>
+
+  <!-- 5. Page Style / More Options Popover -->
+  <div id="page-options-popover" class="popover-panel hidden" role="dialog" aria-label="Page options"></div>
+
+  <!-- 6. Icon / Cover Picker Popover -->
+  <div id="picker-popover" class="popover-panel picker-popover hidden" role="dialog"></div>
+
+  <!-- 7. Vault Switcher Dropdown -->
+  <div id="vault-dropdown" class="popover-panel vault-dropdown hidden" role="menu"></div>
+
+  <!-- 8. Command Palette Modal (⌘K) -->
+  <div id="command-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Quick search">
+    <div class="command-palette">
+      <div class="command-input-wrap">
+        <span class="command-search-icon" id="command-search-icon"></span>
+        <input
+          id="command-input"
+          class="command-input"
+          type="text"
+          placeholder="Search notes, tags, or type a command…"
+          autocomplete="off"
+        />
+        <kbd class="kbd-hint">ESC</kbd>
+      </div>
+      <div id="command-results" class="command-results"></div>
+      <div class="command-footer">
+        <span><kbd>↑↓</kbd> navigate</span>
+        <span><kbd>↵</kbd> open</span>
+        <span><kbd>⌘O</kbd> switch vault</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 9. Vault Folder Picker Modal (Choose Any Folder on Computer) -->
+  <div id="vault-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Choose vault folder">
+    <div class="vault-picker-modal">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title">Choose Vault Folder</h2>
+          <p class="modal-subtitle">Select any folder on your computer containing Markdown files (including an Obsidian vault).</p>
+        </div>
+        <button id="btn-close-vault-modal" class="icon-btn icon-btn--sm" type="button" title="Close"></button>
+      </div>
+
+      <!-- Native OS Picker Hero Row -->
+      <div class="native-picker-bar">
+        <button id="btn-native-folder-pick" class="btn-primary btn-native-pick" type="button">
+          <span id="native-pick-icon"></span>
+          <span>Choose Folder in Finder…</span>
+        </button>
+        <div class="path-input-group">
+          <input
+            id="vault-path-input"
+            class="path-input"
+            type="text"
+            placeholder="/Users/you/Documents/Obsidian Vault"
+            spellcheck="false"
+          />
+          <button id="btn-path-go" class="btn-secondary" type="button">Go</button>
+        </div>
+      </div>
+
+      <!-- Interactive Built-In Folder Browser -->
+      <div class="fs-browser">
+        <div class="fs-sidebar" id="fs-places"></div>
+        <div class="fs-main">
+          <div class="fs-toolbar">
+            <button id="btn-fs-up" class="icon-btn icon-btn--xs" type="button" title="Parent folder"></button>
+            <div id="fs-current-path" class="fs-current-path"></div>
+            <span id="fs-md-badge" class="fs-md-badge hidden"></span>
+          </div>
+          <div id="fs-folder-list" class="fs-folder-list"></div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <div class="modal-footer-hint" id="fs-selection-hint">Double-click a folder to browse inside, or open the current folder.</div>
+        <div class="modal-footer-actions">
+          <button id="btn-cancel-vault-modal" class="btn-secondary" type="button">Cancel</button>
+          <button id="btn-confirm-vault-folder" class="btn-primary" type="button">Open This Folder as Vault</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>
